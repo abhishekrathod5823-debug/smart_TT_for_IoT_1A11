@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Live Timetable - Batch 1A11</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    margin: 20px;
+    background: #f7f7f9;
+  }
+  .header { text-align: center; margin-bottom: 6px; }
+  .header h1 { font-size: 16px; margin: 2px 0; }
+  .header h2 { font-size: 14px; margin: 2px 0; font-weight: normal; }
+  .header h3 { font-size: 13px; margin: 2px 0; font-weight: normal; }
+
+  .status-bar {
+    max-width: 1000px;
+    margin: 10px auto 16px auto;
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .status-bar .clock { font-weight: bold; font-size: 15px; color: #1d4ed8; }
+  .status-bar .now-label { color: #555; }
+  .status-bar .now-subject {
+    font-weight: bold;
+    color: #1d4ed8;
+    transition: opacity 0.4s ease;
+  }
+  .holiday-banner {
+    max-width: 1000px;
+    margin: 10px auto;
+    background: #fff3cd;
+    border: 1px solid #ffe08a;
+    color: #7a5b00;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+
+  table.timetable {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    table-layout: fixed;
+    font-size: 12px;
+    background: #fff;
+  }
+  table.timetable td, table.timetable th {
+    border: 1px solid #000;
+    text-align: center;
+    padding: 6px 4px;
+    vertical-align: middle;
+    word-wrap: break-word;
+    position: relative;
+    transition: background-color 0.7s ease, color 0.7s ease, transform 0.3s ease;
+  }
+  th { font-weight: bold; background: #f0f0f0; }
+  .time-col { width: 110px; font-weight: bold; background: #f0f0f0; }
+  .yellow { background-color: #FFFF00; }
+  .lunch { font-weight: bold; }
+  .subject-name { font-weight: bold; font-size: 12px; }
+  .small { font-size: 11px; color: #333; }
+
+  /* Live active period styling */
+  td.active-now {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 2px #1d4ed8 inset;
+  }
+  td.active-now .small { color: #e5e7eb; }
+  td.pulse {
+    animation: pulseFill 0.7s ease;
+  }
+  @keyframes pulseFill {
+    0%   { transform: scale(0.94); box-shadow: 0 0 0 rgba(37,99,235,0.0); }
+    50%  { transform: scale(1.04); box-shadow: 0 0 14px rgba(37,99,235,0.55); }
+    100% { transform: scale(1); box-shadow: 0 0 0 rgba(37,99,235,0.0); }
+  }
+
+  table.legend {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 1000px;
+    margin: 14px auto 0 auto;
+    font-size: 12px;
+    background: #fff;
+  }
+  table.legend td, table.legend th {
+    border: 1px solid #000;
+    padding: 4px;
+    text-align: left;
+  }
+  table.legend th { text-align: center; background: #eee; }
+  table.faculty {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 1000px;
+    margin: 10px auto 0 auto;
+    font-size: 12px;
+    background: #fff;
+  }
+  table.faculty td {
+    border: 1px solid #000;
+    padding: 4px;
+    text-align: center;
+  }
+  .footer-row td { font-weight: bold; text-align: center; padding: 6px; border: none; }
+  table.footer-table { max-width: 1000px; margin: 10px auto 0 auto; width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>G H PATEL COLLEGE OF ENGINEERING &amp; TECHNOLOGY</h1>
+  <h2>The Charutar Vidya Mandal (CVM) University</h2>
+  <h3>Timetable For The ODD Semester of Academic Year 2026-2027</h3>
+  <h3><b>Program: B.TECH. CSE(IoT)</b> &nbsp;&nbsp;&nbsp; <b>Semester: 3</b> &nbsp;&nbsp;&nbsp; <b>Div: A</b> &nbsp;&nbsp;&nbsp; <b>Batch: 1A11</b></h3>
+</div>
+
+<div class="status-bar">
+  <div><span class="now-label">Today:</span> <b id="today-name">--</b></div>
+  <div class="clock" id="live-clock">--:--:--</div>
+  <div><span class="now-label">Right now:</span> <span class="now-subject" id="now-subject">--</span></div>
+</div>
+
+<div class="holiday-banner" id="holiday-banner" style="display:none;">
+  🎉 Today is a holiday (Saturday/Sunday) — no live class highlighting.
+</div>
+
+<table class="timetable">
+  <tr>
+    <th class="time-col">Time</th>
+    <th>MONDAY</th>
+    <th>TUESDAY</th>
+    <th>WEDNESDAY</th>
+    <th>THURSDAY</th>
+    <th>FRIDAY</th>
+    <th>SATURDAY</th>
+  </tr>
+
+  <tr>
+    <td class="time-col">9:05 to 9:55am</td>
+    <td id="mon-9"></td>
+    <td id="tue-9"></td>
+    <td id="wed-9"><div class="subject-name">Economics &amp; Management</div><div class="small">ASH X1</div></td>
+    <td id="thu-9"></td>
+    <td id="fri-9"></td>
+    <td></td>
+  </tr>
+
+  <tr>
+    <td class="time-col">10:00 to 10:50am</td>
+    <td id="mon-10a">
+      <div class="subject-name">Probability - Statistics and Numerical Methods (T)</div>
+      <div class="small">G406 &nbsp;|&nbsp; KSP</div>
+    </td>
+    <td id="tue-10a"></td>
+    <td id="wed-10a"><div class="subject-name">Digital Fundamentals</div><div class="small">JP</div></td>
+    <td id="thu-10a"></td>
+    <td id="fri-10a"></td>
+    <td></td>
+  </tr>
+
+  <tr>
+    <td class="time-col">10:55 to 11:45am</td>
+    <td id="mon-1055" class="yellow" rowspan="2"><div class="subject-name">Data Structure</div><div class="small">D303E &nbsp;|&nbsp; PB</div></td>
+    <td id="tue-1055" class="yellow" rowspan="2"><div class="subject-name">Database Management System</div><div class="small">D303D &nbsp;|&nbsp; HR</div></td>
+    <td id="wed-1055" class="yellow" rowspan="2"><div class="subject-name">Introduction to Python Programming</div><div class="small">D203D &nbsp;|&nbsp; KR</div></td>
+    <td id="thu-1055" class="yellow" rowspan="2"><div class="subject-name">Digital Fundamentals</div><div class="small">D108 &nbsp;|&nbsp; SD</div></td>
+    <td id="fri-1055"><div class="subject-name">Digital Fundamentals</div><div class="small">JP</div></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td class="time-col">11:50 to 12:40pm</td>
+    <td id="fri-1150"><div class="subject-name">Introduction to Python Programming</div><div class="small">KR</div></td>
+    <td></td>
+  </tr>
+
+  <tr>
+    <td class="time-col">12:40 to 1:25pm</td>
+    <td id="lunch" colspan="6" class="lunch">LUNCH BREAK</td>
+  </tr>
+
+  <tr>
+    <td class="time-col">1:25 to 2:15pm</td>
+    <td id="mon-125"><div class="subject-name">Introduction to Indian Knowledge System</div><div class="small">RKM</div></td>
+    <td id="tue-125"><div class="subject-name">Data Structure</div><div class="small">PB</div></td>
+    <td id="wed-125"><div class="subject-name">Database Management System</div><div class="small">HR</div></td>
+    <td id="thu-125"><div class="subject-name">Data Structure</div><div class="small">PB</div></td>
+    <td id="fri-125"><div class="subject-name">Probability - Statistics and Numerical Methods</div><div class="small">HAR</div></td>
+    <td></td>
+  </tr>
+
+  <tr>
+    <td class="time-col">2:20 to 3:10pm</td>
+    <td id="mon-220"><div class="subject-name">Data Structure</div><div class="small">PB</div></td>
+    <td id="tue-220"><div class="subject-name">Economics &amp; Management</div><div class="small">ASH X1</div></td>
+    <td id="wed-220"><div class="subject-name">Introduction to Python Programming</div><div class="small">KR</div></td>
+    <td id="thu-220"><div class="subject-name">Probability - Statistics and Numerical Methods</div><div class="small">HAR</div></td>
+    <td id="fri-220"><div class="subject-name">Database Management System</div><div class="small">HR</div></td>
+    <td></td>
+  </tr>
+
+  <tr>
+    <td class="time-col">3:15 to 4:05pm</td>
+    <td id="mon-315"><div class="subject-name">Digital Fundamentals</div><div class="small">JP</div></td>
+    <td id="tue-315"></td>
+    <td id="wed-315"><div class="subject-name">Probability - Statistics and Numerical Methods</div><div class="small">HAR</div></td>
+    <td id="thu-315"><div class="subject-name">Database Management System</div><div class="small">HR</div></td>
+    <td id="fri-315"><div class="subject-name">Introduction to Indian Knowledge System</div><div class="small">RKM</div></td>
+    <td></td>
+  </tr>
+
+  <tr>
+    <td class="time-col">4:10 to 5:00pm</td>
+    <td id="mon-410"></td>
+    <td id="tue-410"></td>
+    <td id="wed-410"></td>
+    <td id="thu-410"><div class="subject-name">Economics &amp; Management</div><div class="small">ASH X1</div></td>
+    <td id="fri-410"></td>
+    <td></td>
+  </tr>
+</table>
+
+<!-- Subject Legend -->
+<table class="legend">
+  <tr>
+    <th>SUBJECT CODE</th><th>NAME OF SUBJECT</th><th>L</th><th>T</th><th>P</th><th>C</th>
+    <th>SUBJECT CODE</th><th>NAME OF SUBJECT</th><th>L</th><th>T</th><th>P</th><th>C</th>
+  </tr>
+  <tr>
+    <td style="text-align:center;">102003406</td><td>Probability - Statistics and Numerical Methods</td><td style="text-align:center;">3</td><td style="text-align:center;">1</td><td style="text-align:center;">0</td><td style="text-align:center;">4</td>
+    <td style="text-align:center;">102043401</td><td>Digital Fundamentals</td><td style="text-align:center;">3</td><td style="text-align:center;">0</td><td style="text-align:center;">2</td><td style="text-align:center;">4</td>
+  </tr>
+  <tr>
+    <td style="text-align:center;">102003410</td><td>Introduction to Indian Knowledge System</td><td style="text-align:center;">2</td><td style="text-align:center;">0</td><td style="text-align:center;">0</td><td style="text-align:center;">2</td>
+    <td style="text-align:center;">102003409</td><td>Economics &amp; Management</td><td style="text-align:center;">3</td><td style="text-align:center;">0</td><td style="text-align:center;">0</td><td style="text-align:center;">3</td>
+  </tr>
+  <tr>
+    <td style="text-align:center;">102040304</td><td>Data Structure</td><td style="text-align:center;">3</td><td style="text-align:center;">0</td><td style="text-align:center;">2</td><td style="text-align:center;">4</td>
+    <td style="text-align:center;">102040306</td><td>Introduction to Python Programming</td><td style="text-align:center;">2</td><td style="text-align:center;">0</td><td style="text-align:center;">2</td><td style="text-align:center;">3</td>
+  </tr>
+  <tr>
+    <td style="text-align:center;">102040305</td><td>Database Management System</td><td style="text-align:center;">3</td><td style="text-align:center;">0</td><td style="text-align:center;">2</td><td style="text-align:center;">4</td>
+    <td></td><td></td><td></td><td></td><td></td><td></td>
+  </tr>
+</table>
+
+<!-- Faculty Legend -->
+<table class="faculty">
+  <tr>
+    <td>HAR - Dr. Heena Raj</td><td>KSP - Dr. Krupal Parikh</td><td>BPT - Dr. Bhaskar Thakkar</td><td>VMZ - Dr. Vidhi Zala</td>
+  </tr>
+  <tr>
+    <td>RKM - Dr. R. K. Mandaliya</td><td>PM - Mr. Parthesh Mankodi</td><td>PB - Mr. Prem Balani</td><td>RP - Mr. Rahul Patel</td>
+  </tr>
+  <tr>
+    <td>KR - Mr. Komal Rohit</td><td>PS - Mr. Pravin Savariya</td><td>JP - Mr. Jayant Parmar (EC)</td><td>HM - Mr. Harshal Makwana</td>
+  </tr>
+  <tr>
+    <td>SS - Ms. Sushama Sainwar</td><td>SS - Mr. Sachin Darji</td><td></td><td></td>
+  </tr>
+</table>
+
+<table class="footer-table">
+  <tr class="footer-row">
+    <td style="width:33%;">Prepared by: MR. RAHUL PATEL / MS. KOMAL ROHIT</td>
+    <td style="width:34%;">Verified by HOD: DR. NIKHIL GONDALIYA</td>
+    <td style="width:33%;">Principal/Director: DR. KAUSHIK NATH</td>
+  </tr>
+</table>
+
+<script>
+(function () {
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const dayPrefix = { 1: "mon", 2: "tue", 3: "wed", 4: "thu", 5: "fri" };
+
+  // Each slot: [startHH, startMM, endHH, endMM, cellIdSuffixOrFixed, label]
+  // For Mon/Tue/Wed/Thu the 10:55-12:40 double slot maps to the SAME merged cell (day + "-1055")
+  // For Friday it is split into two separate cells (fri-1055 and fri-1150)
+  function buildSlotsForDay(day) {
+    const p = dayPrefix[day];
+    return [
+      { start: [9, 5],  end: [9, 55],  id: p + "-9",    label: "Period 1" },
+      { start: [10, 0], end: [10, 50], id: p + "-10a",  label: "Period 2" },
+      { start: [10, 55],end: [11, 45], id: (day === 5 ? "fri-1055" : p + "-1055"), label: "Period 3" },
+      { start: [11, 50],end: [12, 40], id: (day === 5 ? "fri-1150" : p + "-1055"), label: "Period 4" },
+      { start: [12, 40],end: [13, 25], id: "lunch",     label: "Lunch Break" },
+      { start: [13, 25],end: [14, 15], id: p + "-125",  label: "Period 5" },
+      { start: [14, 20],end: [15, 10], id: p + "-220",  label: "Period 6" },
+      { start: [15, 15],end: [16, 5],  id: p + "-315",  label: "Period 7" },
+      { start: [16, 10],end: [17, 0],  id: p + "-410",  label: "Period 8" }
+    ];
+  }
+
+  function toMinutes(h, m) { return h * 60 + m; }
+
+  let currentActiveId = null;
+
+  function getSubjectText(cell) {
+    if (!cell) return "No class";
+    const subjEl = cell.querySelector(".subject-name");
+    if (subjEl) return subjEl.textContent.trim();
+    if (cell.id === "lunch") return "Lunch Break";
+    return "Free / No class";
+  }
+
+  function updateTimetable() {
+    const now = new Date();
+    const day = now.getDay(); // 0=Sun..6=Sat
+    const nowMin = toMinutes(now.getHours(), now.getMinutes());
+
+    document.getElementById("today-name").textContent = dayNames[day];
+    document.getElementById("live-clock").textContent = now.toLocaleTimeString();
+
+    const holidayBanner = document.getElementById("holiday-banner");
+    const nowSubjectEl = document.getElementById("now-subject");
+
+    // Weekend -> holiday, clear any active highlight
+    if (day === 0 || day === 6) {
+      holidayBanner.style.display = "block";
+      nowSubjectEl.textContent = "Holiday";
+      if (currentActiveId) {
+        const prevEl = document.getElementById(currentActiveId);
+        if (prevEl) prevEl.classList.remove("active-now", "pulse");
+        currentActiveId = null;
+      }
+      return;
+    }
+    holidayBanner.style.display = "none";
+
+    const slots = buildSlotsForDay(day);
+    let matchedId = null;
+    let matchedLabel = null;
+
+    for (const slot of slots) {
+      const startMin = toMinutes(slot.start[0], slot.start[1]);
+      const endMin = toMinutes(slot.end[0], slot.end[1]);
+      if (nowMin >= startMin && nowMin < endMin) {
+        matchedId = slot.id;
+        matchedLabel = slot.label;
+        break;
+      }
+    }
+
+    if (matchedId !== currentActiveId) {
+      // remove highlight from previous cell
+      if (currentActiveId) {
+        const prevEl = document.getElementById(currentActiveId);
+        if (prevEl) prevEl.classList.remove("active-now", "pulse");
+      }
+      // add highlight to new cell with pulse animation
+      if (matchedId) {
+        const newEl = document.getElementById(matchedId);
+        if (newEl) {
+          newEl.classList.add("active-now", "pulse");
+          setTimeout(() => newEl.classList.remove("pulse"), 700);
+        }
+      }
+      currentActiveId = matchedId;
+    }
+
+    if (matchedId) {
+      const activeEl = document.getElementById(matchedId);
+      nowSubjectEl.textContent = getSubjectText(activeEl) + (matchedLabel ? " (" + matchedLabel + ")" : "");
+    } else {
+      nowSubjectEl.textContent = "No class right now";
+    }
+  }
+
+  updateTimetable();
+  setInterval(updateTimetable, 1000 * 15); // refresh every 15 seconds
+})();
+</script>
+
+</body>
+</html>
